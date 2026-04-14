@@ -165,3 +165,6 @@ Thumbs.db
 *.tmp
 *.bak
 *.log
+
+# Git worktrees
+.worktrees/
