@@ -43,6 +43,7 @@ class SQLiteStorage(Storage):
 
         self.db_path = db_path
         self.conn = None
+        self.embedding_manager = None  # Week 9-12: Embedding管理器（将在外部设置）
         self._connect()
 
     def _connect(self):
@@ -83,14 +84,15 @@ class SQLiteStorage(Storage):
 
             cursor.execute("""
                 INSERT OR REPLACE INTO episodes (
-                    id, timestamp, location, weather, persons, event, cause, content,
+                    id, user_id, timestamp, location, weather, persons, event, cause, content,
                     importance_initial, importance_current, importance_nature,
                     impact_intensity, impact_duration, impact_danger, impact_scarcity,
                     clarity, last_trigger_time, trigger_count, manual_override,
                     created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 episode_id,
+                episode.get('user_id', 'default_user'),  # Week 7-8: 多租户支持
                 episode.get('timestamp', now[:10]),
                 episode.get('location'),
                 episode.get('weather'),
@@ -115,6 +117,20 @@ class SQLiteStorage(Storage):
 
             self.conn.commit()
             print(f"✅ 情节记忆已保存: {episode_id}")
+
+            # Week 9-12新增：尝试生成embedding
+            if self.embedding_manager and episode.get('content'):
+                try:
+                    embedding = self.embedding_manager.generate_embedding_for_memory(
+                        episode_id, episode.get('content'), 'episodes'
+                    )
+                    if embedding:
+                        print("✅ Embedding已生成")
+                    else:
+                        print("⚠️ Embedding将在后台补齐")
+                except Exception as e:
+                    print(f"⚠️ Embedding生成失败: {e}")
+
             return episode_id
 
         except sqlite3.Error as e:
@@ -273,12 +289,13 @@ class SQLiteStorage(Storage):
 
             cursor.execute("""
                 INSERT OR REPLACE INTO lessons (
-                    id, source_episode_id, rule_condition, rule_action,
+                    id, user_id, source_episode_id, rule_condition, rule_action,
                     importance, trigger_count, last_trigger_time, permanent,
                     created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 lesson_id,
+                lesson.get('user_id', 'default_user'),  # Week 7-8: 多租户支持
                 lesson.get('source_episode_id'),
                 json.dumps(lesson.get('rule_condition', {}), ensure_ascii=False),
                 lesson.get('rule_action'),
@@ -291,6 +308,21 @@ class SQLiteStorage(Storage):
 
             self.conn.commit()
             print(f"✅ 经验教训已保存: {lesson_id}")
+
+            # Week 9-12新增：尝试生成embedding
+            if self.embedding_manager:
+                try:
+                    content = f"{lesson.get('rule_condition', {})} {lesson.get('rule_action', '')}"
+                    embedding = self.embedding_manager.generate_embedding_for_memory(
+                        lesson_id, content, 'lessons'
+                    )
+                    if embedding:
+                        print("✅ Embedding已生成")
+                    else:
+                        print("⚠️ Embedding将在后台补齐")
+                except Exception as e:
+                    print(f"⚠️ Embedding生成失败: {e}")
+
             return lesson_id
 
         except sqlite3.Error as e:
@@ -409,11 +441,12 @@ class SQLiteStorage(Storage):
 
             cursor.execute("""
                 INSERT OR REPLACE INTO world_knowledge (
-                    id, category, industry, title, content, keywords,
+                    id, user_id, category, industry, title, content, keywords,
                     importance, danger_level, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 knowledge_id,
+                knowledge.get('user_id', 'default_user'),  # Week 7-8: 多租户支持
                 knowledge.get('category'),
                 knowledge.get('industry'),
                 knowledge.get('title'),
@@ -426,6 +459,20 @@ class SQLiteStorage(Storage):
 
             self.conn.commit()
             print(f"✅ 世界知识已保存: {knowledge_id}")
+
+            # Week 9-12新增：尝试生成embedding
+            if self.embedding_manager and knowledge.get('content'):
+                try:
+                    embedding = self.embedding_manager.generate_embedding_for_memory(
+                        knowledge_id, knowledge.get('content'), 'world_knowledge'
+                    )
+                    if embedding:
+                        print("✅ Embedding已生成")
+                    else:
+                        print("⚠️ Embedding将在后台补齐")
+                except Exception as e:
+                    print(f"⚠️ Embedding生成失败: {e}")
+
             return knowledge_id
 
         except sqlite3.Error as e:

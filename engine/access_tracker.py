@@ -34,7 +34,7 @@ class MemoryAccessTracker:
 
         Args:
             memory_id: 记忆ID
-            memory_type: 记忆类型（'episodes', 'lessons', 'world_knowledge', 'short_term'）
+            memory_type: 记忆类型（'episodes', 'lessons', 'world_knowledge', 'short_term')
             user_id: 用户ID（用于权限验证）
 
         Returns:
@@ -48,7 +48,7 @@ class MemoryAccessTracker:
                 print(f"记忆不存在: {memory_id}")
                 return False
 
-            # 2. 权限验证（预留接口，Week 7-8实现多租户隔离）
+            # 2. 权限验证（Week 7-8实现多租户隔离）
             if not self._validate_user_access(memory.get('user_id', 'default_user'), user_id):
                 print(f"用户 {user_id} 无权访问记忆 {memory_id}")
                 return False
@@ -92,25 +92,25 @@ class MemoryAccessTracker:
         try:
             cursor = self.storage.cursor()
 
-            # 根据不同表查询不同字段
+            # 根据不同表查询不同字段 - Week 7-8: 添加user_id字段
             if memory_type == 'episodes':
                 query = """
-                SELECT id, importance_current, cooling_rate_type,
+                SELECT id, user_id, importance_current, cooling_rate_type,
                        valid_access_count, last_access_time, trigger_count
                 FROM episodes WHERE id = ?
                 """
 
             elif memory_type == 'lessons':
                 query = """
-                SELECT id, importance, cooling_rate_type,
+                SELECT id, user_id, importance, cooling_rate_type,
                        valid_access_count, last_access_time, trigger_count
                 FROM lessons WHERE id = ?
                 """
 
             elif memory_type == 'world_knowledge':
                 query = """
-                SELECT id, importance, cooling_rate_type,
-                       valid_access_count, last_access_time
+                SELECT id, user_id, importance, cooling_rate_type,
+                       valid_access_count, last_access_time, trigger_count
                 FROM world_knowledge WHERE id = ?
                 """
 
@@ -125,14 +125,15 @@ class MemoryAccessTracker:
             if not result:
                 return None
 
-            # 转换为字典
+            # 转换为字典 - Week 7-8: 添加user_id字段
             memory_dict = {
                 'id': result[0],
-                'importance_current': result[1],
-                'cooling_rate_type': result[2],
-                'valid_access_count': result[3],
-                'last_access_time': result[4],
-                'trigger_count': result[5] if len(result) > 5 else 0
+                'user_id': result[1],
+                'importance_current': result[2],
+                'cooling_rate_type': result[3],
+                'valid_access_count': result[4],
+                'last_access_time': result[5],
+                'trigger_count': result[6]
             }
 
             return memory_dict

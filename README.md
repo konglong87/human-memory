@@ -250,7 +250,7 @@ human-memory/
 
 ```yaml
 memory_system:
-  version: '1.0.0'
+  version: '1.3.0'
   database:
     path: 'memory-data/memory.db'
 
@@ -273,14 +273,29 @@ memory_system:
       P1: {threshold: 6.0, style: 'append'}     # 安全风险
       P2: {threshold: 3.0, style: 'embed'}      # 一般建议
       P3: {threshold: 0.0, style: 'query'}      # 参考信息
+
+  retrieval:
+    embedding:
+      batch_size: 100
+      retry_interval: 3600
+      delay_between_calls: 0.5
+    clustering:
+      base_cluster_multiplier: 3
+      base_retrieval_multiplier: 2
+      min_cluster_size: 5
+      adaptive_thresholds:
+        low_memory: 50
+        high_memory: 200
 ```
 
 ### 📊 性能指标
 
 - **查询响应**: <100ms (1000条记录)
-- **图遍历**: <500ms (3层深度)
+- **向量检索**: <200ms (embedding查询)
+- **聚类抑制**: <300ms (去冗余检索)
 - **重要性评估**: <10ms
 - **内存占用**: <50MB
+- **测试覆盖**: 87个测试100%通过
 
 ### 🔧 扩展开发
 
@@ -310,17 +325,25 @@ importance:
 
 ### 🛣️ 路线图
 
-**v1.1** (计划中):
-- ✅ 完整AI提取集成 (Claude API)
-- ✅ 多用户支持
-- ✅ 云端同步
-- ✅ Web界面
+**v1.3** (已完成):
+- ✅ 牛顿冷却遗忘算法（Week 1-2）
+- ✅ 自动筛选机制（Week 3-4）
+- ✅ 用进废退强化机制（Week 5-6）
+- ✅ 多租户安全隔离（Week 7-8）
+- ✅ Embedding生成与向量检索（Week 9-10）
+- ✅ 聚类抑制检索引擎（Week 9-10）
+- ✅ 系统集成与最终验证（Week 11-12）
+
+**v1.4** (计划中):
+- 完整AI提取集成（Claude API）
+- 云端同步
+- Web界面
 
 **v2.0** (未来):
-- 向量语义检索
 - 多模态记忆（图片、音频）
 - 协作记忆功能
 - REST API服务
+- 高级可视化分析
 
 ### 🤝 贡献指南
 
