@@ -67,3 +67,18 @@ memory_system:
 
     # 联合启动衰减因子
     activation_decay: 0.7
+
+  # Week 9-12 检索优化配置
+  retrieval:
+    clustering:
+      base_cluster_multiplier: 3      # 基础聚类倍数
+      base_retrieval_multiplier: 2    # 基础检索倍数
+      min_cluster_size: 5             # 最小聚类簇数
+      adaptive_thresholds:
+        low_memory: 50                # 低记忆数量阈值
+        high_memory: 200              # 高记忆数量阈值
+
+    embedding:
+      batch_size: 100           # 批量补齐每批次数量
+      retry_interval: 3600      # 失败重试间隔（秒）
+      delay_between_calls: 0.5  # AI调用间隔（避免频率限制）

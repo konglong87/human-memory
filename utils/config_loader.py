@@ -31,7 +31,7 @@ class ConfigLoader:
             if config_path is None:
                 # 查找项目根目录
                 current_dir = os.path.dirname(os.path.abspath(__file__))
-                project_root = os.path.dirname(os.path.dirname(current_dir))  # utils -> human-memory (两层)
+                project_root = os.path.dirname(current_dir)  # utils -> human-memory (一层)
                 config_path = os.path.join(project_root, 'memory-data', 'config.yaml')
 
             self.config_path = config_path
