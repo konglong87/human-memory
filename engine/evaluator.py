@@ -1,6 +1,7 @@
 """
 重要性评估引擎
 实现多维度重要性评分、强化和衰减机制
+集成牛顿冷却遗忘算法
 """
 
 import math
@@ -9,12 +10,18 @@ from typing import Dict, Optional
 import os
 import yaml
 
+# 导入牛顿冷却引擎
+from engine.newton_cooling_engine import NewtonCoolingEngine, MemoryCoolingRate
+
 
 class ImportanceEvaluator:
     """重要性评估引擎"""
 
     def __init__(self):
         """初始化评估器"""
+        # 初始化牛顿冷却引擎
+        self.newton_engine = NewtonCoolingEngine()
+
         # 加载配置
         self.config = self._load_config()
 
@@ -296,3 +303,120 @@ class ImportanceEvaluator:
         """
         # 重要性绝对值 >= 3 才提取教训
         return abs(importance) >= 3.0
+
+    def calculate_decay_with_newton_cooling(self, memory: Dict) -> float:
+        """
+        使用牛顿冷却算法计算记忆衰减后的清晰度
+
+        Args:
+            memory: 记忆数据，包含:
+                - importance_current: 当前重要性
+                - cooling_rate_type: 冷却速率类型（'SHORT_TERM', 'EPISODIC', 'LONG_TERM', 'LESSON'）
+                - last_access_time: 最后访问时间（ISO格式字符串）
+
+        Returns:
+            衰减后的清晰度
+        """
+        # 获取当前重要性
+        initial_strength = memory.get('importance_current', 1.0)
+
+        # 获取最后访问时间
+        last_access_time = memory.get('last_access_time')
+
+        if not last_access_time:
+            # 如果没有最后访问时间，返回原值
+            return abs(initial_strength)
+
+        # 获取冷却速率类型
+        cooling_type = memory.get('cooling_rate_type', 'EPISODIC')
+
+        # 转换为枚举（使用方括号语法匹配枚举名称）
+        try:
+            cooling_rate = MemoryCoolingRate[cooling_type]
+        except KeyError:
+            # 无效类型，使用默认值
+            cooling_rate = MemoryCoolingRate.EPISODIC
+
+        # 计算时间差（秒）
+        current_time = datetime.now()
+        elapsed_seconds = NewtonCoolingEngine.calculate_elapsed_seconds(
+            last_access_time, current_time
+        )
+
+        # 牛顿冷却计算
+        decayed_strength = NewtonCoolingEngine.decay_strength(
+            initial_strength, elapsed_seconds, cooling_rate
+        )
+
+        return round(abs(decayed_strength), 3)
+
+    def should_mark_for_deletion(self, clarity: float, cooling_type: str) -> bool:
+        """
+        判断记忆是否应该被标记删除（低于遗忘阈值）
+
+        Args:
+            clarity: 当前清晰度
+            cooling_type: 冷却速率类型
+
+        Returns:
+            是否应该标记删除
+        """
+        # 转换冷却类型为枚举（使用方括号语法匹配枚举名称）
+        try:
+            cooling_rate = MemoryCoolingRate[cooling_type]
+        except KeyError:
+            cooling_rate = MemoryCoolingRate.EPISODIC
+
+        # 获取阈值
+        threshold = NewtonCoolingEngine.get_threshold(cooling_rate)
+
+        # 低于阈值→筛选淘汰
+        return clarity < threshold
+
+    def update_access_count_on_trigger(self, memory: Dict) -> float:
+        """
+        触发时更新有效访问次数（用进废退机制）
+
+        公式：新有效访问次数 = 衰减后的值 + 1
+
+        Args:
+            memory: 记忆数据，包含:
+                - valid_access_count: 当前有效访问次数
+                - cooling_rate_type: 冷却速率类型
+                - last_access_time: 最后访问时间
+
+        Returns:
+            更新后的有效访问次数
+        """
+        # 获取当前有效访问次数
+        initial_count = memory.get('valid_access_count', 1.0)
+
+        # 获取最后访问时间
+        last_access_time = memory.get('last_access_time')
+
+        if not last_access_time:
+            # 没有最后访问时间，直接+1
+            return initial_count + 1.0
+
+        # 获取冷却速率类型
+        cooling_type = memory.get('cooling_rate_type', 'EPISODIC')
+
+        try:
+            cooling_rate = MemoryCoolingRate[cooling_type]
+        except KeyError:
+            cooling_rate = MemoryCoolingRate.EPISODIC
+
+        # 计算衰减后的有效访问次数
+        current_time = datetime.now()
+        elapsed_seconds = NewtonCoolingEngine.calculate_elapsed_seconds(
+            last_access_time, current_time
+        )
+
+        decayed_count = NewtonCoolingEngine.decay_strength(
+            initial_count, elapsed_seconds, cooling_rate
+        )
+
+        # 用进强化：衰减值 + 1
+        new_count = decayed_count + 1.0
+
+        return round(new_count, 3)
