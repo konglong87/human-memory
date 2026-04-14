@@ -1,0 +1,11 @@
+# Human Memory System - Dependencies
+# Core dependencies
+pyyaml>=6.0
+
+# Optional dependencies for AI extraction features
+# Uncomment if you plan to use Claude API for intelligent extraction
+# anthropic>=0.18.0
+
+# Development dependencies (optional)
+# pytest>=7.0
+# pytest-cov>=4.0

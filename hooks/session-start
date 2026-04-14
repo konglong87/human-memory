@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# SessionStart hook for human-memory plugin
+
+set -euo pipefail
+
+# Determine plugin root directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+# Check if SKILL.md exists
+skill_file="${PLUGIN_ROOT}/SKILL.md"
+if [ ! -f "$skill_file" ]; then
+    echo "{}"
+    exit 0
+fi
+
+# Read SKILL.md content
+skill_content=$(cat "$skill_file" 2>&1 || echo "Error reading SKILL.md")
+
+# Escape string for JSON embedding using bash parameter substitution
+escape_for_json() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
+    s="${s//$'\t'/\\t}"
+    printf '%s' "$s"
+}
+
+skill_escaped=$(escape_for_json "$skill_content")
+
+# Build session context - lightweight notification only
+session_context="<人类仿生记忆系统>\n\n💡 本项目已集成仿生记忆系统 skill\n\n使用 /human-memory 命令查看完整功能:\n- /human-memory write [内容]    # 写入记忆\n- /human-memory query [关键词]  # 查询记忆\n- /human-memory warning [场景]  # 生成预警\n- /human-memory stats           # 查看统计\n\n触发关键词: 记忆、教训、预警、经验、写日记、查询记忆、安全提醒\n\n</人类仿生记忆系统>"
+
+# Output context injection as JSON
+# Claude Code hooks expect hookSpecificOutput.additionalContext
+# Other platforms expect additional_context
+if [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+    # Claude Code sets CLAUDE_PLUGIN_ROOT — emit only hookSpecificOutput
+    cat <<EOF
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "${session_context}"
+  }
+}
+EOF
+else
+    # Other platforms (Cursor, etc.) — emit only additional_context
+    cat <<EOF
+{
+  "additional_context": "${session_context}"
+}
+EOF
+fi
+
+exit 0

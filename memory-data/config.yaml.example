@@ -1,0 +1,69 @@
+# Human Memory System 配置示例
+# 复制此文件为 config.yaml 并根据需要修改
+
+memory_system:
+  version: '1.0.0'
+
+  # 数据库配置
+  database:
+    path: 'memory-data/memory.db'
+
+  # 重要性评估参数
+  importance:
+    # 多维度权重
+    weights:
+      intensity: 0.30    # 影响强度权重 (0-1)
+      duration: 0.30     # 持续时间权重 (0-1)
+      danger: 0.30       # 风险程度权重 (0-1)
+      scarcity: 0.10     # 稀缺性权重 (0-1)
+
+    # 记忆衰减速率 (越大衰减越快)
+    decay_rate: 0.001
+
+    # 清晰度阈值 (低于此值的记忆将被清理)
+    clarity_threshold: 0.1
+
+    # 记忆强化参数
+    reinforcement:
+      trigger_increment: 0.3   # 每次触发的增量
+      log_bonus: 0.2           # log函数奖励
+      max_importance: 10.0     # 最大重要性上限
+
+  # 预警系统配置
+  warning:
+    # 预警级别定义
+    levels:
+      P0:
+        threshold: 8.0      # 生命危险级别阈值
+        style: 'interrupt'  # 中断式提醒
+      P1:
+        threshold: 6.0      # 安全风险级别阈值
+        style: 'append'     # 附加式提醒
+      P2:
+        threshold: 3.0      # 一般建议级别阈值
+        style: 'embed'      # 嵌入式提醒
+      P3:
+        threshold: 0.0      # 参考信息级别阈值
+        style: 'query'      # 查询式提醒
+
+  # AI提取配置
+  ai_extraction:
+    # 是否启用AI提取
+    enabled: false
+
+    # Claude API配置 (如果启用)
+    claude:
+      model: 'claude-sonnet-4-6'
+      api_key: 'YOUR_API_KEY_HERE'
+      max_tokens: 4096
+
+  # 图引擎配置
+  graph:
+    # 关系强度阈值
+    min_strength: 0.5
+
+    # 遍历深度限制
+    max_depth: 3
+
+    # 联合启动衰减因子
+    activation_decay: 0.7
